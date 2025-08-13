@@ -1,6 +1,6 @@
 import React, { useState, useEffect, useContext } from "react";
-import { addEmployee } from "../../services/api";
 import { AuthContext } from "../../context/AuthContext";
+import { toTitleCase } from "../../utils/format";
 
 const departmentProjects = {
   requirement: ["IT", "Non-IT"],
@@ -18,7 +18,6 @@ const AddEmployee = ({ onAdd, editingEmployee, onUpdate, cancelEdit }) => {
     department: "",
     project: "",
   });
-  const [message, setMessage] = useState("");
 
   useEffect(() => {
     if (editingEmployee) {
@@ -29,7 +28,6 @@ const AddEmployee = ({ onAdd, editingEmployee, onUpdate, cancelEdit }) => {
         department: editingEmployee.department || "",
         project: editingEmployee.project || "",
       });
-      setMessage("");
     } else {
       setFormData({
         empName: "",
@@ -38,13 +36,11 @@ const AddEmployee = ({ onAdd, editingEmployee, onUpdate, cancelEdit }) => {
         department: "",
         project: "",
       });
-      setMessage("");
     }
   }, [editingEmployee]);
 
   const handleChange = (e) => {
     const { name, value } = e.target;
-
     if (name === "department") {
       setFormData({ ...formData, department: value, project: "" });
     } else {
@@ -54,31 +50,25 @@ const AddEmployee = ({ onAdd, editingEmployee, onUpdate, cancelEdit }) => {
 
   const handleSubmit = async (e) => {
     e.preventDefault();
+
+    const formattedData = {
+      ...formData,
+      empName: toTitleCase(formData.empName),
+      department: toTitleCase(formData.department),
+      project: toTitleCase(formData.project.replace(/-/g, " ")),
+    };
+
     if (editingEmployee) {
-      // update employee
-      const updatedData = { ...editingEmployee, ...formData };
-      const res = await onUpdate(updatedData, token);
-      if (res && res._id) {
-        setMessage("Employee updated successfully.");
-      } else {
-        setMessage(res.message || "Failed to update employee.");
-      }
+      await onUpdate({ ...editingEmployee, ...formattedData });
     } else {
-      // add new employee
-      const res = await addEmployee(formData, token);
-      if (res.message === "Employee added successfully") {
-        setMessage("Employee added successfully.");
-        onAdd(res.employee);
-        setFormData({
-          empName: "",
-          empCode: "",
-          doj: "",
-          department: "",
-          project: "",
-        });
-      } else {
-        setMessage(res.message || "Failed to add employee.");
-      }
+      await onAdd({ ...formattedData, token });
+      setFormData({
+        empName: "",
+        empCode: "",
+        doj: "",
+        department: "",
+        project: "",
+      });
     }
   };
 
@@ -126,9 +116,7 @@ const AddEmployee = ({ onAdd, editingEmployee, onUpdate, cancelEdit }) => {
           required
           className="w-full mb-4 px-4 py-2 border border-gray-300 rounded-md bg-white"
         >
-          <option value="" disabled>
-            Select Department
-          </option>
+          <option value="" disabled>Select Department</option>
           <option value="requirement">Requirement</option>
           <option value="development">Development</option>
           <option value="account">Account</option>
@@ -172,16 +160,6 @@ const AddEmployee = ({ onAdd, editingEmployee, onUpdate, cancelEdit }) => {
             {editingEmployee ? "Update Employee" : "Add Employee"}
           </button>
         </div>
-
-        {message && (
-          <p
-            className={`mt-4 text-center font-medium ${
-              message.includes("successfully") ? "text-green-600" : "text-red-600"
-            }`}
-          >
-            {message}
-          </p>
-        )}
       </form>
     </div>
   );
