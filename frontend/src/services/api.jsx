@@ -1,5 +1,6 @@
 const API_BASE = "http://localhost:5000/api";
 
+
 export async function registerUser(data) {
   const res = await fetch(`${API_BASE}/auth/register`, {
     method: "POST",
