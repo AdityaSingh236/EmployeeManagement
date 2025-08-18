@@ -8,11 +8,25 @@ const app = express();
 /* Connect to MongoDB */
 connectDB();
 
-/* Middlewares */
+/* CORS Setup */
+const allowedOrigins = [
+  "http://localhost:3000", // local dev
+  "https://employee-management-rho-three.vercel.app", // Vercel frontend
+  "https://employee-management-hm9g2mmh3-aditya-singhs-projects-f73ca3a0.vercel.app" // optional extra domain
+];
+
 app.use(cors({
-  origin: "http://localhost:3000",
-  credentials: false
+  origin: function(origin, callback){
+    if(!origin) return callback(null, true); // for curl/postman
+    if(allowedOrigins.indexOf(origin) === -1){
+      const msg = 'The CORS policy for this site does not allow access from the specified Origin.';
+      return callback(new Error(msg), false);
+    }
+    return callback(null, true);
+  },
+  credentials: true
 }));
+
 app.use(express.json());
 
 /* Routes */
